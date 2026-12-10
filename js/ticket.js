@@ -34,7 +34,7 @@
     status('不正発行防止の確認を行っています…');
     const challenge=await getChallenge(token);
     const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);
-    try{const response=await fetch(cfg.url.replace(/\/+$/, '')+'/functions/v1/gorakujou-issue',{method:'POST',headers,signal:controller.signal,cache:'no-store',body:JSON.stringify({p_event:cfg.event,p_token:token,challenge})});if(!response.ok)throw new Error('認証・発行 HTTP '+response.status);return await response.json();}finally{clearTimeout(timer);}
+    try{const response=await fetch(cfg.url.replace(/\/+$/, '')+'/functions/v1/super-processor',{method:'POST',headers,signal:controller.signal,cache:'no-store',body:JSON.stringify({p_event:cfg.event,p_token:token,challenge})});if(!response.ok)throw new Error('認証・発行 HTTP '+response.status);return await response.json();}finally{clearTimeout(timer);}
   }
   function blankTicket(){ $('ticket-number').textContent='No. ----';$('ticket-prize').hidden=true;box.closest('.ticket').classList.remove('has-prize');current=null;closeClaim();$('ticket-claim-open').hidden=true; }
 
