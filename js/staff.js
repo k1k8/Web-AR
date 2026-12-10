@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id), cfg=window.GORAKUJOU_TICKET_CONFIG||{};
   const accounts=window.GORAKUJOU_STAFF_ACCOUNTS||{};
   const base=String(cfg.url||'').replace(/\/$/,''), key=String(cfg.publishableKey||''), event=String(cfg.event||'');
-  let launchStatus=null, resetSnapshot=null;
+  let launchStatus=null, resetSnapshot=null, scheduleDirty=false;
   const productionStart=Date.parse('2026-12-17T09:50:00+09:00');
   function resetAllowed(){return event==='gorakujou-2026'&&!!token&&!!resetSnapshot&&!!launchStatus&&launchStatus.state!=='open'&&Number.isFinite(Date.parse(launchStatus.server_now))&&Date.parse(launchStatus.server_now)<productionStart;}
   function syncReset(){
@@ -28,10 +28,28 @@
   }
   const rpc=(name,args={})=>request('/rest/v1/rpc/gorakujou_staff_'+name,{p_event:event,...args},true);
   function stopScan(){scanning=false;scanGeneration++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camera').srcObject=null;$('camera').hidden=true;$('stopScan').hidden=true;$('scan').disabled=busy;}
-  function clear(){$('memberTools').hidden=true;$('memberInviteResult').hidden=true;$('memberInviteLink').value='';$('memberQR').width=1;$('memberDevices').replaceChildren();$('memberInvites').replaceChildren();$('memberResult').textContent='';launchStatus=null;resetSnapshot=null;$('productionResetTools').hidden=true;$('productionResetResult').textContent='';$('launchTools').hidden=true;$('launchForm').reset();stopScan();token='';staff='';expiry=0;issuing=null;$('panel').hidden=true;$('login').hidden=false;$('history').replaceChildren();$('auditHistory').replaceChildren();$('hours').replaceChildren();$('password').value='';$('code').value='';$('no').value='';$('result').textContent='';$('scanInfo').textContent='';$('who').textContent='';for(const id of ['last','issued','prizes','redeemed','pending','next'])$(id).textContent='—';}
+  function clear(){$('memberTools').hidden=true;$('memberInviteResult').hidden=true;$('memberInviteLink').value='';$('memberQR').width=1;$('memberDevices').replaceChildren();$('memberInvites').replaceChildren();$('memberResult').textContent='';launchStatus=null;resetSnapshot=null;$('productionResetTools').hidden=true;$('productionResetResult').textContent='';$('launchTools').hidden=true;$('launchForm').reset();scheduleDirty=false;stopScan();token='';staff='';expiry=0;issuing=null;$('panel').hidden=true;$('login').hidden=false;$('history').replaceChildren();$('auditHistory').replaceChildren();$('hours').replaceChildren();$('password').value='';$('code').value='';$('no').value='';$('result').textContent='';$('scanInfo').textContent='';$('who').textContent='';for(const id of ['last','issued','prizes','redeemed','pending','next'])$(id).textContent='—';}
   const jst=s=>s?new Date(s).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'—';
+  // datetime-local はタイムゾーンを持たないため、日本時間の年月日時分に変換する。
+  const jstInputFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function jstInput(value){
+    if(!value||!Number.isFinite(Date.parse(value)))return '';
+    const t=Object.fromEntries(jstInputFormat.formatToParts(new Date(value)).map(x=>[x.type,x.value]));
+    return `${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}`;
+  }
+  function syncSchedule(l,force=false){
+    if(scheduleDirty&&!force)return;
+    $('launchOpenAt').value=jstInput(l.opens_at);
+    $('launchCloseAt').value=jstInput(l.closes_at);
+    scheduleDirty=false;
+  }
+  for(const id of ['launchOpenAt','launchCloseAt']){
+    for(const type of ['input','change'])$(id).addEventListener(type,()=>{scheduleDirty=true;});
+  }
+  $('launchRestore').addEventListener('click',()=>{if(launchStatus){syncSchedule(launchStatus,true);message('notice','保存済みの開催日時を表示しました。',true);}});
+
   function graph(hours){const root=$('hours');root.replaceChildren();if(!hours.length){root.textContent='まだ発行履歴がありません。';return;}const max=Math.max(1,...hours.map(x=>Number(x.count)));for(const h of hours){const line=document.createElement('div');line.className='barline';const name=document.createElement('span');name.textContent=h.hour;const track=document.createElement('div');track.className='bartrack';const bar=document.createElement('div');bar.className='barfill';bar.style.width=(100*Number(h.count)/max)+'%';track.append(bar);const n=document.createElement('span');n.textContent=h.count+'枚';line.append(name,track,n);root.append(line);}}
-  async function load(){
+  async function load(forceSchedule=false){
     resetSnapshot=null;launchStatus=null;const d=await rpc('status');
     if(Number.isSafeInteger(Number(d.generation))&&Number.isSafeInteger(Number(d.last_no))&&d.generation!=null&&d.last_no!=null)resetSnapshot={generation:Number(d.generation),last:Number(d.last_no)};
     $('last').textContent=String(d.last_no).padStart(4,'0');$('issued').textContent=d.issued;$('prizes').textContent=d.prizes;$('redeemed').textContent=d.redeemed;$('pending').textContent=d.prizes-d.redeemed;
@@ -48,6 +66,7 @@
       launchStatus=l;$('launchTools').hidden=false;
       $('launchState').textContent='公開状態：'+({waiting:'開催前',open:'開催中',ended:'開催終了',maintenance:'メンテナンス中'}[l.state]);
       $('launchSchedule').textContent='開始：'+jst(l.opens_at)+' ／ 終了：'+jst(l.closes_at);
+      syncSchedule(l,forceSchedule);
       $('launchMaintenance').textContent=l.maintenance?'メンテナンス解除':'メンテナンス開始';
       syncReset();
     }
@@ -59,7 +78,7 @@
   $('toggle').addEventListener('click',()=>{if(issuing===null||!confirm(issuing?'新規発行を停止しますか？':'新規発行を再開しますか？'))return;run(async()=>{await rpc('set_issuing',{p_issuing:!issuing});await load();message('notice','発行状態を更新しました。',true);});});
   function changeLaunch(action,question,args={}){
     if(!token||!launchStatus||event!=='gorakujou-2026'||busy||!confirm(question))return;
-    run(async()=>{await rpc('launch_change',{p_action:action,...args});await load();message('notice','公開状態を更新しました。',true);});
+    run(async()=>{await rpc('launch_change',{p_action:action,...args});await load(true);message('notice',action==='schedule'?'開催日時を保存しました。':'公開状態を更新しました。',true);});
   }
   $('launchForm').addEventListener('submit',e=>{e.preventDefault();const a=$('launchOpenAt').value,b=$('launchCloseAt').value;
     if(!a||!b||new Date(b+'+09:00')<=new Date(a+'+09:00')){message('notice','終了日時は開始日時より後にしてください。');return;}
@@ -102,7 +121,7 @@
       $('no').value='';$('code').value='';$('result').textContent='';
       message('productionResetResult','本番初期化完了：'+d.deleted+'件。バックアップはDBに保存済み。次は0001番です。',true);
       try{saveResetCSV(d.history,d.backup_generation);}catch(e){message('notice','初期化は成功。CSVは直近の初期化前CSVボタンから再取得してください。');}
-      await load();
+      await load(true);
     });
   });
   $('productionBackup').addEventListener('click',()=>{if(event!=='gorakujou-2026'||!token)return;run(async()=>{
