@@ -34,7 +34,7 @@
   function load(path){return new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src=new URL(path,base).href;sc.async=false;sc.onload=resolve;sc.onerror=()=>reject(new Error(path));document.head.append(sc);});}
   async function boot(){
     if(started)return;started=true;state='open';clock=null;count.hidden=true;$('launch-title').textContent='御入場の準備中…';retry.hidden=true;
-    try{await load('sound-effects.js?v=199');await load('flyer.js?v=194');await load('main.js?v=199');await load('ticket.js?v=197');screen.hidden=true;root.classList.remove('launch-pending');}
+    try{await load('sound-effects.js?v=199');await load('flyer.js?v=194');await load('main.js?v=206');await load('ticket.js?v=197');screen.hidden=true;root.classList.remove('launch-pending');}
     catch(e){console.error(e);bootFailed=true;display('読み込みに失敗しました。','通信状態を確認して、再読み込みしてください。');retry.textContent='再読み込みする';}
   }
   function syncGeneration(s){
