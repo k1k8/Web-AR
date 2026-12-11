@@ -3,6 +3,6 @@ window.GORAKUJOU_TICKET_CONFIG = {
   url: 'https://aywcprmjmryxxuvpvzxv.supabase.co',
   publishableKey: 'sb_publishable_cxrBIGole7dXj6kL_kRWcw_ieczk1AL',
   event: 'gorakujou-2026',
-  turnstileSiteKey: '0x4AAAAAAGo5xQI4HT3Mlueo',
+  turnstileSiteKey: '0x4AAAAAAGo5xQI4HT3MIueo',
   issueFunction: 'super-processor'
 };
