@@ -2,5 +2,5 @@
 // パスワード・UID・秘密鍵は絶対に記載しない。
 window.GORAKUJOU_STAFF_ACCOUNTS = {
   staff01: 'staff01-shigeta@exsample.com',
-  staff02: 'ここに2人目の登録済みメールアドレス'
+  staff02: 'staff02-yoshitani@exsample.com'
 };
