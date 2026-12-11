@@ -16,7 +16,7 @@
     if(!widgetPromise) widgetPromise=new Promise((resolve,reject)=>{
       const sc=document.createElement('script'); sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async=true;
       const timer=setTimeout(()=>{sc.remove();reject(new Error('認証の読み込みがタイムアウトしました'));},15000);
-      sc.onload=()=>{clearTimeout(timer); if(window.turnstile)window.turnstile.ready(resolve);else reject(new Error('認証を読み込めません'));};
+      sc.onload=()=>{clearTimeout(timer); if(window.turnstile)window.turnstile.ready;else reject(new Error('認証を読み込めません'));};
       sc.onerror=()=>{clearTimeout(timer);sc.remove();reject(new Error('認証を読み込めません'));};document.head.append(sc);
     }).catch(e=>{widgetPromise=null;throw e;});return widgetPromise;
   }
